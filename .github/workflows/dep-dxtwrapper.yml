@@ -16,7 +16,7 @@ name: "Dep: Build directxtex"
 # RIDs covered: win-x64, win-arm64, linux-x64, osx-arm64.
 #
 # Debug files: as in dep-freetype.yml, every build compiles with debug info, the libraries ship without it
-# (dep-split-debug.sh), and the debug files go to the symbols pre-release (dep-symbols.yml).
+# (dep-split-debug.sh), and the debug files go to the symbols release (dep-symbols.yml).
 
 on:
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
       number: ${{ steps.version.outputs.number }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve ref to a commit
         id: resolve
@@ -64,7 +64,7 @@ jobs:
           $cmake = (git -C directxtex-src show "${commit}:CMakeLists.txt") -join "`n"
           $found = [regex]::Matches($cmake, '(?m)^set\(DIRECTXTEX_VERSION (\d+\.\d+\.\d+)\)\s*$')
           if ($found.Count -ne 1) { throw "CMakeLists.txt doesn't have one line 'set(DIRECTXTEX_VERSION N.N.N)'" }
-          stride-src/.github/scripts/dep-version.ps1 -Name dxtwrapper -Official $found[0].Groups[1].Value `
+          deps-src/.github/scripts/dep-version.ps1 -Name dxtwrapper -Official $found[0].Groups[1].Value `
             -Source directxtex-src -Commit $commit -Upstream https://github.com/microsoft/DirectXTex.git
 
   build-windows:
@@ -82,8 +82,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper
+          path: deps-src
+          sparse-checkout: dxtwrapper
 
       - name: Checkout DirectXTex
         uses: actions/checkout@v7
@@ -96,7 +96,7 @@ jobs:
         shell: pwsh
         env: { CFLAGS: /Z7, CXXFLAGS: /Z7, LDFLAGS: /DEBUG /OPT:REF /OPT:ICF }
         run: |
-          cmake -S stride-src/sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper -B _build -A ${{ matrix.arch }} `
+          cmake -S deps-src/dxtwrapper -B _build -A ${{ matrix.arch }} `
             -DCMAKE_BUILD_TYPE=Release `
             -DDIRECTXTEX_SRC="$pwd/directxtex-src"
           cmake --build _build --config Release
@@ -125,9 +125,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
+          path: deps-src
           sparse-checkout: |
-            sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper
+            dxtwrapper
             .github/scripts
 
       - name: Checkout DirectXTex
@@ -179,7 +179,7 @@ jobs:
       - name: Configure & build
         env: { CFLAGS: -g, CXXFLAGS: -g }
         run: |
-          cmake -S stride-src/sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper -B _build -G Ninja \
+          cmake -S deps-src/dxtwrapper -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
             -DCMAKE_PREFIX_PATH=$PWD/_install \
@@ -187,7 +187,7 @@ jobs:
           cmake --build _build
 
       - name: Collect output
-        run: stride-src/.github/scripts/dep-split-debug.sh _build/stride_directxtex.so out/linux-x64 symbols/linux-x64
+        run: deps-src/.github/scripts/dep-split-debug.sh _build/stride_directxtex.so out/linux-x64 symbols/linux-x64
 
       - uses: actions/upload-artifact@v7
         with:
@@ -206,9 +206,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
+          path: deps-src
           sparse-checkout: |
-            sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper
+            dxtwrapper
             .github/scripts
 
       - name: Checkout DirectXTex
@@ -259,7 +259,7 @@ jobs:
       - name: Configure & build
         env: { CFLAGS: -g, CXXFLAGS: -g }
         run: |
-          cmake -S stride-src/sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper -B _build -G Ninja \
+          cmake -S deps-src/dxtwrapper -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
@@ -268,7 +268,7 @@ jobs:
           cmake --build _build
 
       - name: Collect output
-        run: stride-src/.github/scripts/dep-split-debug.sh _build/stride_directxtex.dylib out/osx-arm64 symbols/osx-arm64
+        run: deps-src/.github/scripts/dep-split-debug.sh _build/stride_directxtex.dylib out/osx-arm64 symbols/osx-arm64
 
       - uses: actions/upload-artifact@v7
         with:

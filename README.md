@@ -3,8 +3,8 @@
 The third-party libraries that [Stride](https://github.com/stride3d/stride) uses but doesn't build with the engine.
 Each one is built by a `Dep: ...` workflow, `.github/workflows/dep-<name>.yml`, which you start by hand.
 
-The C++ wrappers of Stride (DxtWrapper, MsdfgenWrapper, VhacdWrapper) stay in stride3d/stride, with their workflows.
-They use the scripts of this repository, and their debug files come here too.
+`dxtwrapper`, `msdfgen` and `vhacd` hold the C++ wrappers through which Stride calls DirectXTex, msdfgen and V-HACD:
+each one builds into a single library with the library it wraps.
 
 ## Two kinds of dependencies
 
@@ -13,8 +13,8 @@ They use the scripts of this repository, and their debug files come here too.
   `Stride.GNU.Gettext` and `Stride.GNU.Getopt` from stride3d/gettextnet. The workflow builds and packs it, signs it
   and publishes it to nuget.org once a maintainer approves the `production` environment (`dep-publish.yml`).
   `sources/Directory.Packages.props` of stride3d/stride pins the version that Stride uses.
-- **Committed binaries**: the other workflows (astcenc, bullet, celt, ffmpeg, freetype, moltenvk, nativepath)
-  build libraries that stride3d/stride commits in its `deps/<name>` folders, in Git LFS. To update one, run its
+- **Committed binaries**: the other workflows (astcenc, bullet, celt, dxtwrapper, ffmpeg, freetype, moltenvk,
+  msdfgen, nativepath, vhacd) build libraries that stride3d/stride commits in its `deps/<name>` folders, in Git LFS. To update one, run its
   workflow, copy the files of its artifact there, and commit them. The `VERSION.txt` (or `README.md`) of the folder
   names the version, the source, its commit and the run that built it.
 
