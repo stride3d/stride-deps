@@ -9,10 +9,11 @@ They use the scripts of this repository, and their debug files come here too.
 ## Two kinds of dependencies
 
 - **Packages**: `spirv-tools`, `spirv-cross`, `spirv-to-dxil`, `lavapipe`, `llvm-windows` and `assimp` hold the
-  project or the `.nuspec` of a `Stride.Dependencies.*` package, and the patches of the build. The workflow builds and
-  packs it, signs it and publishes it to nuget.org once a maintainer approves the `production` environment
-  (`dep-publish.yml`). `sources/Directory.Packages.props` of stride3d/stride pins the version that Stride uses.
-- **Committed binaries**: the other workflows (astcenc, bullet, celt, ffmpeg, freetype, gettext, moltenvk, nativepath)
+  project or the `.nuspec` of a `Stride.Dependencies.*` package, and the patches of the build; `dep-gettext.yml` packs
+  `Stride.GNU.Gettext` and `Stride.GNU.Getopt` from stride3d/gettextnet. The workflow builds and packs it, signs it
+  and publishes it to nuget.org once a maintainer approves the `production` environment (`dep-publish.yml`).
+  `sources/Directory.Packages.props` of stride3d/stride pins the version that Stride uses.
+- **Committed binaries**: the other workflows (astcenc, bullet, celt, ffmpeg, freetype, moltenvk, nativepath)
   build libraries that stride3d/stride commits in its `deps/<name>` folders, in Git LFS. To update one, run its
   workflow, copy the files of its artifact there, and commit them. The `VERSION.txt` (or `README.md`) of the folder
   names the version, the source, its commit and the run that built it.
@@ -25,7 +26,7 @@ of SPIRV-Tools v2026.2. The build metadata names the commit, `+g96545708d0`, wit
 from the sources. A package has it as its version, and committed binaries in the `Version:` line of their `VERSION.txt`.
 
 The build number counts the `deps/<name>/<version>` tags of the symbols releases, here and in stride3d/stride (the
-builds made before the move), and the versions of the package on nuget.org. A dependency that moves from committed
+builds made before the move), and the versions of its packages on nuget.org. A dependency that moves from committed
 binaries to a package keeps its numbering. Build 0 is a build from before the workflow numbered its builds: its
 `Version:` line was written by hand.
 

@@ -2,7 +2,7 @@
 # - Official: the version of the dependency, which the calling workflow reads from the sources it builds.
 # - Build: the highest build of that official version, plus 1. The builds are the deps/<name>/<version> tags of the
 #   symbols releases (dep-symbols.yml) on stride3d/stride-deps, on stride3d/stride (the builds made before the move)
-#   and on the fork that runs the build, and the versions of the package on nuget.org (unlisted ones included). A dependency that moves from committed binaries to a package
+#   and on the fork that runs the build, and the versions of its packages on nuget.org (unlisted ones included). A dependency that moves from committed binaries to a package
 #   keeps its numbering.
 # - Source: build metadata, which NuGet ignores for ordering. The commit, after a g as in git describe (g4a21a48a38);
 #   from a fork, its owner first (stride3d.gd18cf4701a). -Marker adds identifiers, such as patches-1.
@@ -11,8 +11,8 @@
 param(
     # The name of the dependency in the deps/<name>/<version> tags: the <name> of its dep-<name>.yml workflow.
     [Parameter(Mandatory)][string]$Name,
-    # The Stride.Dependencies.* package, for a dependency published on nuget.org.
-    [string]$PackageId,
+    # The packages of a dependency published on nuget.org, which all take its version.
+    [string[]]$PackageId = @(),
     [Parameter(Mandatory)][string]$Official,
     # Git directory of the dependency, its remote origin the repository it was fetched from, shallow or not, without
     # blobs. Empty when not built from git.
@@ -92,12 +92,12 @@ $published = @(foreach ($repository in $repositories) {
         ($_ -split '\t')[1].Substring($buildTags.Length) -replace '\^\{\}$', ''
     }
 })
-if ($PackageId) {
-    $response = Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$($PackageId.ToLowerInvariant())/index.json" -SkipHttpErrorCheck
+foreach ($package in $PackageId) {
+    $response = Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/$($package.ToLowerInvariant())/index.json" -SkipHttpErrorCheck
     $published += switch ($response.StatusCode) {
         200 { @(($response.Content | ConvertFrom-Json).versions) }
         404 { @() }
-        default { throw "nuget.org answered $($response.StatusCode) for the versions of $PackageId" }
+        default { throw "nuget.org answered $($response.StatusCode) for the versions of $package" }
     }
 }
 $published = @($published | ForEach-Object { $_.ToLowerInvariant() } | Select-Object -Unique)

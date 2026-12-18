@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: NuGet package version (leave empty to use the csproj version)
+        description: NuGet package version (leave empty for the version of the projects, plus the next build number)
         required: false
       branch:
         description: gettextnet branch to build
@@ -20,6 +20,9 @@ jobs:
     name: Pack Stride.GNU.Gettext / Getopt
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with: { path: deps-src, sparse-checkout: .github/scripts }
+
       - name: Checkout Gettext.NET
         uses: actions/checkout@v7
         with:
@@ -27,16 +30,29 @@ jobs:
           ref: ${{ github.event.inputs.branch || 'master' }}
           path: gettextnet-src
 
+      # Both packages take the <Version> of their projects as official version, so they must agree
+      - name: Package version
+        id: version
+        shell: pwsh
+        env:
+          VERSION_OVERRIDE: ${{ github.event.inputs.version }}
+        run: |
+          $projects = 'gettextnet-src/GNU.Getopt/GNU.Getopt.csproj', 'gettextnet-src/GNU.Gettext/GNU.Gettext/GNU.Gettext.csproj'
+          $versions = @($projects | ForEach-Object { ([xml](Get-Content -Raw $_)).Project.PropertyGroup.Version } | Where-Object { $_ } | Select-Object -Unique)
+          if ($versions.Count -ne 1) { throw "The projects must have one <Version>, the same: found '$($versions -join "', '")'" }
+          deps-src/.github/scripts/dep-version.ps1 -Name gettext -PackageId Stride.GNU.Gettext, Stride.GNU.Getopt -Official $versions[0] `
+            -Source gettextnet-src -Commit HEAD -Upstream https://github.com/stride3d/gettextnet.git -Override $env:VERSION_OVERRIDE
+
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - name: Pack
-        shell: pwsh
+      - name: Pack ${{ steps.version.outputs.number }}
         run: |
-          $versionArg = if ("${{ github.event.inputs.version }}") { "-p:Version=${{ github.event.inputs.version }}" } else { "" }
-          dotnet pack gettextnet-src/GNU.Getopt/GNU.Getopt.csproj -c Release -o nupkg $versionArg
-          dotnet pack gettextnet-src/GNU.Gettext/GNU.Gettext/GNU.Gettext.csproj -c Release -o nupkg $versionArg
+          dotnet pack gettextnet-src/GNU.Getopt/GNU.Getopt.csproj -c Release -o nupkg "-p:Version=$VERSION"
+          dotnet pack gettextnet-src/GNU.Gettext/GNU.Gettext/GNU.Gettext.csproj -c Release -o nupkg "-p:Version=$VERSION"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
