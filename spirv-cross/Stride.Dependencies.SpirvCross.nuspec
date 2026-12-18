@@ -6,7 +6,7 @@
     <authors>Stride Contributors</authors>
     <description>SPIRV-Cross shared library for Stride SPIR-V to HLSL/GLSL translation. Built from stride3d/SPIRV-Cross commit $commit$.</description>
     <license type="expression">Apache-2.0</license>
-    <repository type="git" url="https://github.com/stride3d/stride" />
+    <repository type="git" url="https://github.com/stride3d/stride-deps" />
   </metadata>
   <files>
     <file src="win-x64/spirv-cross.dll" target="runtimes/win-x64/native/" />

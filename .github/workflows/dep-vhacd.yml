@@ -37,8 +37,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.Assets.Wrappers/VhacdWrapper
+          path: deps-src
+          sparse-checkout: vhacd
 
       - name: Checkout V-HACD
         uses: actions/checkout@v7
@@ -50,7 +50,7 @@ jobs:
       - name: Configure & build wrapper
         shell: pwsh
         run: |
-          cmake -S stride-src/sources/tools/Stride.Assets.Wrappers/VhacdWrapper -B _build -A ${{ matrix.arch }} `
+          cmake -S deps-src/vhacd -B _build -A ${{ matrix.arch }} `
             -DCMAKE_BUILD_TYPE=Release `
             -DVHACD_SRC="$pwd/vhacd-src"
           cmake --build _build --config Release
@@ -73,8 +73,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.Assets.Wrappers/VhacdWrapper
+          path: deps-src
+          sparse-checkout: vhacd
 
       - name: Checkout V-HACD
         uses: actions/checkout@v7
@@ -88,7 +88,7 @@ jobs:
 
       - name: Configure & build wrapper
         run: |
-          cmake -S stride-src/sources/tools/Stride.Assets.Wrappers/VhacdWrapper -B _build -G Ninja \
+          cmake -S deps-src/vhacd -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
             -DVHACD_SRC=$PWD/vhacd-src
@@ -110,8 +110,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.Assets.Wrappers/VhacdWrapper
+          path: deps-src
+          sparse-checkout: vhacd
 
       - name: Checkout V-HACD
         uses: actions/checkout@v7
@@ -122,7 +122,7 @@ jobs:
 
       - name: Configure & build wrapper
         run: |
-          cmake -S stride-src/sources/tools/Stride.Assets.Wrappers/VhacdWrapper -B _build -G Ninja \
+          cmake -S deps-src/vhacd -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \

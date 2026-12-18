@@ -2,14 +2,12 @@
 set -e
 
 # Build Celt (Opus v1.1.3) for Apple RIDs: macOS arm64, iOS arm64 device, and
-# iOS arm64 simulator. Output goes alongside other Stride native libs under
-# deps/NativePath/dotnet/<rid>/ (deps/Celt holds source + scripts only).
+# iOS arm64 simulator, into externals/Celt/build/<rid>/libCelt.a.
 
 CELT_DIR="$(cd "$(dirname "$0")" && pwd)"
-STRIDE_ROOT="$(cd "$CELT_DIR/../.." && pwd)"
-EXTERNALS_DIR="$STRIDE_ROOT/externals/Celt"
+EXTERNALS_DIR="$(cd "$CELT_DIR/.." && pwd)/externals/Celt"
 
-# Clone Opus source on first run (mirrors deps/Celt/checkout.bat).
+# Clone Opus source on first run.
 if [ ! -d "$EXTERNALS_DIR" ]; then
     git clone https://github.com/xiph/opus.git -b v1.1.3 "$EXTERNALS_DIR"
 fi
@@ -45,10 +43,7 @@ build_rid() {
     done
     ar rcs "build/$rid/libCelt.a" build/$rid/*.o
 
-    local out_dir="$STRIDE_ROOT/deps/NativePath/dotnet/$rid"
-    mkdir -p "$out_dir"
-    cp "build/$rid/libCelt.a" "$out_dir/libCelt.a"
-    file "$out_dir/libCelt.a"
+    file "build/$rid/libCelt.a"
 }
 
 build_rid osx-arm64           arm64-apple-macos11.0           macosx

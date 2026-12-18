@@ -8,7 +8,7 @@
     <Authors>Stride Contributors</Authors>
     <Description>SPIRV-Tools shared libraries (spirv-opt + spirv-val C APIs) for Stride runtime SPIR-V constant folding and validation.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/stride3d/stride</RepositoryUrl>
+    <RepositoryUrl>https://github.com/stride3d/stride-deps</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
 
     <IncludeContentInPack>true</IncludeContentInPack>

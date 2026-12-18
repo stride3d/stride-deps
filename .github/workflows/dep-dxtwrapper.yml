@@ -46,8 +46,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper
+          path: deps-src
+          sparse-checkout: dxtwrapper
 
       - name: Checkout DirectXTex
         uses: actions/checkout@v7
@@ -59,7 +59,7 @@ jobs:
       - name: Configure & build
         shell: pwsh
         run: |
-          cmake -S stride-src/sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper -B _build -A ${{ matrix.arch }} `
+          cmake -S deps-src/dxtwrapper -B _build -A ${{ matrix.arch }} `
             -DCMAKE_BUILD_TYPE=Release `
             -DDIRECTXTEX_SRC="$pwd/directxtex-src"
           cmake --build _build --config Release
@@ -82,8 +82,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper
+          path: deps-src
+          sparse-checkout: dxtwrapper
 
       - name: Checkout DirectXTex
         uses: actions/checkout@v7
@@ -133,7 +133,7 @@ jobs:
 
       - name: Configure & build
         run: |
-          cmake -S stride-src/sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper -B _build -G Ninja \
+          cmake -S deps-src/dxtwrapper -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
             -DCMAKE_PREFIX_PATH=$PWD/_install \
@@ -156,8 +156,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper
+          path: deps-src
+          sparse-checkout: dxtwrapper
 
       - name: Checkout DirectXTex
         uses: actions/checkout@v7
@@ -206,7 +206,7 @@ jobs:
 
       - name: Configure & build
         run: |
-          cmake -S stride-src/sources/tools/Stride.TextureConverter.Wrappers/DxtWrapper -B _build -G Ninja \
+          cmake -S deps-src/dxtwrapper -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \

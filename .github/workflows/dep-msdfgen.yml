@@ -43,8 +43,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.Assets.Wrappers/MsdfgenWrapper
+          path: deps-src
+          sparse-checkout: msdfgen
 
       - name: Checkout msdfgen
         uses: actions/checkout@v7
@@ -80,7 +80,7 @@ jobs:
         run: |
           # FindFreetype's HINT search doesn't fire reliably from msdfgen's call site on
           # Windows, so pre-populate the result variables it would otherwise compute.
-          cmake -S stride-src/sources/tools/Stride.Assets.Wrappers/MsdfgenWrapper -B _build -A ${{ matrix.arch }} `
+          cmake -S deps-src/msdfgen -B _build -A ${{ matrix.arch }} `
             -DCMAKE_BUILD_TYPE=Release `
             -DFREETYPE_LIBRARY="$pwd/_install/lib/freetype.lib" `
             -DFREETYPE_INCLUDE_DIRS="$pwd/_install/include/freetype2" `
@@ -105,8 +105,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.Assets.Wrappers/MsdfgenWrapper
+          path: deps-src
+          sparse-checkout: msdfgen
 
       - name: Checkout msdfgen
         uses: actions/checkout@v7
@@ -142,7 +142,7 @@ jobs:
 
       - name: Configure & build wrapper
         run: |
-          cmake -S stride-src/sources/tools/Stride.Assets.Wrappers/MsdfgenWrapper -B _build -G Ninja \
+          cmake -S deps-src/msdfgen -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
             -DCMAKE_PREFIX_PATH=$PWD/_install \
@@ -165,8 +165,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
-          sparse-checkout: sources/tools/Stride.Assets.Wrappers/MsdfgenWrapper
+          path: deps-src
+          sparse-checkout: msdfgen
 
       - name: Checkout msdfgen
         uses: actions/checkout@v7
@@ -200,7 +200,7 @@ jobs:
 
       - name: Configure & build wrapper
         run: |
-          cmake -S stride-src/sources/tools/Stride.Assets.Wrappers/MsdfgenWrapper -B _build -G Ninja \
+          cmake -S deps-src/msdfgen -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 \
