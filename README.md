@@ -30,7 +30,8 @@ builds made before the move), and the versions of its packages on nuget.org. A d
 binaries to a package keeps its numbering. Build 0 is a build from before the workflow numbered its builds: its
 `Version:` line was written by hand.
 
-To rebuild a dependency for an older release of Stride, create a branch here from the tag of the build it used.
+To rebuild a dependency for Stride 4.4, use the `master-4.4` branch, which holds its recipes. For another older
+release, create a branch here from the tag of the build it used.
 
 ## Testing a package before it is published
 
