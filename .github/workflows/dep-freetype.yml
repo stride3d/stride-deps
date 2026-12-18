@@ -10,7 +10,7 @@ on:
 
 # Debug files: every build compiles with debug info, and the libraries ship without it and without their local
 # symbols (dep-split-debug.sh). The debug files (.pdb, .so.debug, .dSYM, iOS .a with DWARF) go to the symbols
-# pre-release (dep-symbols.yml). CFLAGS and LDFLAGS add to CMake's default flags: /Z7 and -g don't change the generated
+# release (dep-symbols.yml). CFLAGS and LDFLAGS add to CMake's default flags: /Z7 and -g don't change the generated
 # code, and /DEBUG needs /OPT:REF and /OPT:ICF to link as a Release build does.
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
       number: ${{ steps.version.outputs.number }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve ref to a commit
         id: resolve
@@ -45,7 +45,7 @@ jobs:
             if ($found.Count -ne 1) { throw "include/freetype/freetype.h doesn't define FREETYPE_$part once" }
             $found[0].Groups[1].Value
           }
-          stride-src/.github/scripts/dep-version.ps1 -Name freetype -Official ($parts -join '.') `
+          deps-src/.github/scripts/dep-version.ps1 -Name freetype -Official ($parts -join '.') `
             -Source freetype-src -Commit $commit -Upstream https://github.com/freetype/freetype.git -TagPrefix VER-
 
   build-windows:
@@ -110,7 +110,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout FreeType
         uses: actions/checkout@v7
@@ -134,7 +134,7 @@ jobs:
 
       # The actual shared library (not the symlinks), with a versionless name
       - name: Collect output
-        run: stride-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.so out/linux-x64 symbols/linux-x64
+        run: deps-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.so out/linux-x64 symbols/linux-x64
 
       - name: Upload
         uses: actions/upload-artifact@v7
@@ -154,7 +154,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout FreeType
         uses: actions/checkout@v7
@@ -181,7 +181,7 @@ jobs:
       # The actual dylib (not the symlinks), with a versionless name
       - name: Collect output
         run: |
-          stride-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.dylib \
+          deps-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.dylib \
             out/osx-arm64 symbols/osx-arm64
 
       - name: Upload
@@ -213,7 +213,7 @@ jobs:
             rid: android-x64
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout FreeType
         uses: actions/checkout@v7
@@ -241,7 +241,7 @@ jobs:
       - name: Collect output
         run: |
           OBJCOPY=$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objcopy \
-            stride-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.so \
+            deps-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.so \
             out/${{ matrix.rid }} symbols/${{ matrix.rid }}
 
       - name: Upload
@@ -270,7 +270,7 @@ jobs:
             sysroot: iphonesimulator
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout FreeType
         uses: actions/checkout@v7
@@ -299,7 +299,7 @@ jobs:
 
       - name: Collect output
         run: |
-          stride-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.a \
+          deps-src/.github/scripts/dep-split-debug.sh freetype-build/libfreetype.a \
             out/${{ matrix.rid }} symbols/${{ matrix.rid }}
 
       - name: Upload

@@ -8,7 +8,7 @@
     <Authors>Stride Contributors</Authors>
     <Description>Lavapipe software Vulkan ICD (Mesa/llvmpipe) for Stride GPU testing. Auto-configures VK_DRIVER_FILES on load.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/stride3d/stride</RepositoryUrl>
+    <RepositoryUrl>https://github.com/stride3d/stride-deps</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 

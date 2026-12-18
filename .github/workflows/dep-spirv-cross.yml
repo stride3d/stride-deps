@@ -10,7 +10,7 @@ on:
         description: stride3d/SPIRV-Cross ref to build (branch, tag or SHA)
         required: true
 
-# Debug files: the builds compile with debug info, and the .pdb goes to the symbols pre-release (dep-symbols.yml).
+# Debug files: the builds compile with debug info, and the .pdb goes to the symbols release (dep-symbols.yml).
 # CFLAGS, CXXFLAGS and LDFLAGS add to CMake's default flags: /Z7 doesn't change the generated code, and /DEBUG needs
 # /OPT:REF and /OPT:ICF to link as a Release build does.
 
@@ -29,7 +29,7 @@ jobs:
       source: ${{ steps.version.outputs.source }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve ref to a commit
         id: resolve
@@ -49,7 +49,7 @@ jobs:
           $found = [regex]::Matches($cmake, '(?m)^set\(spirv-cross-abi-major (\d+)\)\nset\(spirv-cross-abi-minor (\d+)\)\nset\(spirv-cross-abi-patch (\d+)\)$')
           if ($found.Count -ne 1) { throw "CMakeLists.txt doesn't set spirv-cross-abi-major, -minor and -patch once, on three lines in a row" }
           $groups = $found[0].Groups
-          stride-src/.github/scripts/dep-version.ps1 -Name spirv-cross -PackageId Stride.Dependencies.SpirvCross -Official "$($groups[1]).$($groups[2]).$($groups[3])" `
+          deps-src/.github/scripts/dep-version.ps1 -Name spirv-cross -PackageId Stride.Dependencies.SpirvCross -Official "$($groups[1]).$($groups[2]).$($groups[3])" `
             -Source spirv-cross-src -Commit $commit -Upstream https://github.com/KhronosGroup/SPIRV-Cross.git `
             -Override '${{ github.event.inputs.version }}'
 
@@ -143,7 +143,7 @@ jobs:
       - name: Prepare package contents
         shell: pwsh
         run: |
-          $destDir = "deps/spirv-cross"
+          $destDir = "spirv-cross"
           # Silk.NET expects the DLL named "spirv-cross"
           foreach ($rid in 'win-x64', 'win-arm64') {
             New-Item -Path "$destDir/$rid" -ItemType Directory -Force | Out-Null
@@ -164,12 +164,12 @@ jobs:
             "Built: $(Get-Date -AsUTC -Format yyyy-MM-dd)"
             "Workflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           )
-          # The symbols job creates this pre-release after publish, which runs on stride3d/stride only
-          if ('${{ github.repository }}' -eq 'stride3d/stride') {
+          # The symbols job creates this release after publish, which runs on stride3d/stride-deps only
+          if ('${{ github.repository }}' -eq 'stride3d/stride-deps') {
             $lines += "Debug files: ${{ github.server_url }}/${{ github.repository }}/releases/tag/deps/spirv-cross/${{ needs.resolve.outputs.number }}"
           }
-          New-Item -ItemType Directory -Force deps/spirv-cross/tools | Out-Null
-          $lines | Set-Content deps/spirv-cross/tools/VERSION.txt
+          New-Item -ItemType Directory -Force spirv-cross/tools | Out-Null
+          $lines | Set-Content spirv-cross/tools/VERSION.txt
           $block = @('```') + $lines + @('```')
           $block | Add-Content $env:GITHUB_STEP_SUMMARY
           @(
@@ -179,13 +179,13 @@ jobs:
             ""
             "## Build"
             ""
-          ) + $block | Set-Content deps/spirv-cross/README.md
+          ) + $block | Set-Content spirv-cross/README.md
 
       - name: Pack NuGet
         shell: pwsh
         run: |
           $commitHash = '${{ needs.resolve.outputs.commit }}'.Substring(0, 7)
-          nuget pack deps/spirv-cross/Stride.Dependencies.SpirvCross.nuspec `
+          nuget pack spirv-cross/Stride.Dependencies.SpirvCross.nuspec `
             -Version "${{ needs.resolve.outputs.version }}" `
             -Properties "commit=$commitHash;strideCommit=${{ github.sha }}" `
             -OutputDirectory nupkg
@@ -197,7 +197,7 @@ jobs:
           path: nupkg/*.nupkg
 
       - uses: actions/upload-artifact@v7
-        with: { name: version-spirv-cross, path: deps/spirv-cross/tools/VERSION.txt }
+        with: { name: version-spirv-cross, path: spirv-cross/tools/VERSION.txt }
 
   # Signing and pushing are shared by all dependencies: nuget.org trusts dep-publish.yml
   publish:

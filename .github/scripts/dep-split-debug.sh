@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies a native library to <out-dir> without its debug info and local symbols, and its debug files to <symbols-dir>
-# for the symbols pre-release (dep-symbols.yml). Fails when the library has no debug info: its build lost the -g.
+# for the symbols release (dep-symbols.yml). Fails when the library has no debug info: its build lost the -g.
 #
 # Usage: dep-split-debug.sh <library> <out-dir> <symbols-dir> [<name>]
 # The copy takes the name of <library> as given, so a symlink libfoo.so gives libfoo.so, not libfoo.so.6.20.1, or

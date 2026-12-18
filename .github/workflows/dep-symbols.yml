@@ -1,9 +1,11 @@
-name: "Dep: Symbols Pre-release"
+name: "Dep: Symbols Release"
 
-# Keeps the debug files of a dependency build (.pdb, .so.debug, .dSYM) as a GitHub pre-release, after the
+# Keeps the debug files of a dependency build (.pdb, .so.debug, .dSYM) as a GitHub release, after the
 # run's artifacts expire. The shipped binaries are stripped, and a later rebuild gives debug files that don't match them.
 # The calling workflow uploads them as artifacts named symbols-<name>-<rid>, and its VERSION.txt in another artifact.
-# The pre-release goes to the repository of the run: a build on a fork keeps its debug files on the fork.
+# The release goes to the repository of the run: a build on a fork keeps its debug files on the fork.
+# The wrappers of stride3d/stride (dep-dxtwrapper.yml...) call it as stride3d/stride-deps/.github/workflows/dep-symbols.yml
+# with the Stride Bot app: their release then goes to stride3d/stride-deps too, on its default branch.
 
 on:
   workflow_call:
@@ -20,6 +22,15 @@ on:
         description: Name of the artifact whose VERSION.txt becomes the release notes
         required: true
         type: string
+      app-client-id:
+        description: Client id of a GitHub app installed on stride3d/stride-deps, to create the release there. Empty on a fork.
+        required: false
+        type: string
+        default: ''
+    secrets:
+      app-private-key:
+        description: Private key of that app
+        required: false
   # For a package published by running dep-publish.yml by hand
   workflow_dispatch:
     inputs:
@@ -44,7 +55,7 @@ run-name: Symbols of ${{ inputs.name }} ${{ inputs.version }} from run ${{ input
 
 jobs:
   release:
-    name: Create symbols pre-release
+    name: Create symbols release
     runs-on: ubuntu-24.04
     permissions:
       actions: read # the artifacts of another run
@@ -74,19 +85,36 @@ jobs:
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
 
-      # One zip per RID: the files of each RID have the same names. The tag is on the commit the run built.
-      - name: Create pre-release
+      - name: Token for stride3d/stride-deps
+        id: app-token
+        if: inputs.app-client-id != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ inputs.app-client-id }}
+          private-key: ${{ secrets.app-private-key }}
+          owner: stride3d
+          repositories: stride-deps
+          permission-contents: write
+
+      # One zip per RID: the files of each RID have the same names. In the repository of the run, the tag is on the
+      # commit the run built; in stride3d/stride-deps, on its default branch, and VERSION.txt names the commit.
+      - name: Create release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
+          REPOSITORY: ${{ inputs.app-client-id != '' && 'stride3d/stride-deps' || github.repository }}
+          RUN_TOKEN: ${{ github.token }}
           NAME: ${{ inputs.name }}
           VERSION: ${{ inputs.version }}
         run: |
-          target=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_sha)
+          target=()
+          if [ "$REPOSITORY" = "$GITHUB_REPOSITORY" ]; then
+            target=(--target "$(GH_TOKEN=$RUN_TOKEN gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .head_sha)")
+          fi
           cd symbols
           for dir in */; do (cd "$dir" && zip -r "../${dir%/}.zip" .); done
           { echo '```'; cat ../notes/VERSION.txt; echo '```'; } > ../notes.md
           gh release create "deps/$NAME/$VERSION" *.zip \
-            --repo "$GITHUB_REPOSITORY" --target "$target" \
-            --prerelease --latest=false \
+            --repo "$REPOSITORY" "${target[@]}" \
+            --latest=false \
             --title "$NAME $VERSION debug files" \
             --notes-file ../notes.md

@@ -3,8 +3,9 @@ name: "Dep: Sign & Publish"
 # Signs a dependency package built by the calling dep-* workflow and pushes it to nuget.org.
 # nuget.org's trusted publishing matches the workflow file of the job (job_workflow_ref), which is this file
 # when called: one policy for this file covers every dependency.
-# Before the approval, a PR can test the package in all of CI: it pins the version in sources/Directory.Packages.props
-# and lists the run in deps/unpublished-packages.txt (the unpublished-packages action). Gate fails until the file is removed.
+# Before the approval, a PR of stride3d/stride can test the package in all of CI: it pins the version in
+# sources/Directory.Packages.props and lists the URL of the run in deps/unpublished-packages.txt (the unpublished-packages
+# action). Gate fails until the file is removed.
 # When that publish fails, run this workflow by hand with the run id: it publishes the package CI tested, without a rebuild.
 # Then run dep-symbols.yml the same way for the debug files.
 
@@ -33,7 +34,7 @@ jobs:
     name: Sign & Publish to NuGet.org
     # Only the canonical repo holds the production environment and the signing secrets;
     # forks validate the build and pack jobs but never attempt to publish.
-    if: github.repository == 'stride3d/stride'
+    if: github.repository == 'stride3d/stride-deps'
     # The sign tool is Windows-only (P/Invokes kernel32)
     runs-on: windows-2025-vs2026
     environment: production
@@ -57,17 +58,17 @@ jobs:
             exit 1
           }
 
-      # The sign tool version is pinned in build/package/dotnet-tools.json: check out only that file
+      # The sign tool version is pinned in .config/dotnet-tools.json: check out only that file
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: /build/package/dotnet-tools.json
+          sparse-checkout: /.config/dotnet-tools.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - name: Install signing tool
         shell: pwsh
         run: |
-          $version = (Get-Content build/package/dotnet-tools.json | ConvertFrom-Json).tools.sign.version
+          $version = (Get-Content .config/dotnet-tools.json | ConvertFrom-Json).tools.sign.version
           dotnet tool install sign --tool-path ./sign-tool --version $version
 
       - name: Download artifact

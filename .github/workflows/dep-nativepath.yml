@@ -14,7 +14,7 @@ name: "Dep: Build NativePath"
 # RIDs covered: osx-arm64, ios-arm64, iossimulator-arm64.
 #
 # Debug files: dep-debug-info.xcconfig turns on debug info for the Xcode build. The archives ship stripped with
-# strip -S (dep-split-debug.sh), and the archives with DWARF go to the symbols pre-release (dep-symbols.yml).
+# strip -S (dep-split-debug.sh), and the archives with DWARF go to the symbols release (dep-symbols.yml).
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
       number: ${{ steps.version.outputs.number }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout NativePath
         uses: actions/checkout@v7
@@ -47,13 +47,13 @@ jobs:
 
       - name: Build
         working-directory: NativePath
-        env: { XCODE_XCCONFIG_FILE: '${{ github.workspace }}/stride-src/.github/scripts/dep-debug-info.xcconfig' }
+        env: { XCODE_XCCONFIG_FILE: '${{ github.workspace }}/deps-src/.github/scripts/dep-debug-info.xcconfig' }
         run: ./buildApple.sh
 
       - name: Stage outputs under dotnet/<rid>/
         run: |
           for rid in osx-arm64 ios-arm64 iossimulator-arm64; do
-            stride-src/.github/scripts/dep-split-debug.sh NativePath/build/$rid/libNativePath.a out/dotnet/$rid symbols/$rid
+            deps-src/.github/scripts/dep-split-debug.sh NativePath/build/$rid/libNativePath.a out/dotnet/$rid symbols/$rid
           done
 
       # NativePath has no version of its own: 1.0 until it has one
@@ -61,7 +61,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          stride-src/.github/scripts/dep-version.ps1 -Name nativepath -Official 1.0 `
+          deps-src/.github/scripts/dep-version.ps1 -Name nativepath -Official 1.0 `
             -Source NativePath -Commit HEAD -Upstream https://github.com/stride3d/NativePath.git -UpstreamBranch master
 
       - name: Write VERSION.txt

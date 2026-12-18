@@ -3,7 +3,7 @@
 # optimizer).
 #
 # Usage (from dep-spirv-tools.yml):
-#   cmake -S deps/spirv-tools -B _build \
+#   cmake -S spirv-tools -B _build \
 #         -DSPIRV_TOOLS_SOURCE_DIR=<path to cloned SPIRV-Tools>
 #   cmake --build _build
 

@@ -6,7 +6,7 @@
     <authors>Stride Contributors</authors>
     <description>Mesa's spirv_to_dxil with Stride's patch, which compiles the SPIR-V of Stride effects to DXIL for Direct3D 12. Built from Mesa commit $commit$.</description>
     <license type="expression">MIT</license>
-    <repository type="git" url="https://github.com/stride3d/stride" commit="$strideCommit$" />
+    <repository type="git" url="https://github.com/stride3d/stride-deps" commit="$strideCommit$" />
     <readme>README.md</readme>
   </metadata>
   <files>

@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           sparse-checkout: |
-            deps/llvm-windows
+            llvm-windows
             .github/scripts
 
       # The LLVM version also names the release it downloads, so a wrong one fails the download
@@ -45,7 +45,7 @@ jobs:
           URL="https://github.com/llvm/llvm-project/releases/download/llvmorg-$V/clang+llvm-$V-x86_64-pc-windows-msvc.tar.xz"
           echo "Downloading $URL"
           curl -fsSL -o llvm.tar.xz "$URL"
-          DEST=deps/llvm-windows/tools/win-x64
+          DEST=llvm-windows/tools/win-x64
           mkdir -p "$DEST"
           tar -xJf llvm.tar.xz -C "$DEST" --strip-components=2 \
             "clang+llvm-$V-x86_64-pc-windows-msvc/bin/clang.exe" \
@@ -66,10 +66,10 @@ jobs:
       - name: Pack NuGet
         shell: pwsh
         run: |
-          nuget pack deps/llvm-windows/Stride.Dependencies.LLVM.Windows.nuspec `
+          nuget pack llvm-windows/Stride.Dependencies.LLVM.Windows.nuspec `
             -Version "${{ steps.version.outputs.version }}" `
             -Properties "llvmVersion=${{ github.event.inputs.llvm-version }}" `
-            -BasePath deps/llvm-windows `
+            -BasePath llvm-windows `
             -OutputDirectory nupkg
 
       - name: Upload package artifact

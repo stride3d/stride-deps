@@ -15,7 +15,7 @@ name: "Dep: Build astcenc"
 # Only ONE ISA is built per binary; astcenc does not runtime-dispatch.
 #
 # Debug files: as in dep-freetype.yml, every build compiles with debug info, the libraries ship without it
-# (dep-split-debug.sh), and the debug files go to the symbols pre-release (dep-symbols.yml).
+# (dep-split-debug.sh), and the debug files go to the symbols release (dep-symbols.yml).
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
       number: ${{ steps.version.outputs.number }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve ref to a commit
         id: resolve
@@ -54,7 +54,7 @@ jobs:
           $cmake = (git -C astcenc-src show "${commit}:CMakeLists.txt") -join "`n"
           $found = [regex]::Matches($cmake, '(?m)^project\(astcencoder VERSION (\d+\.\d+\.\d+)\)\s*$')
           if ($found.Count -ne 1) { throw "CMakeLists.txt doesn't have one line 'project(astcencoder VERSION N.N.N)'" }
-          stride-src/.github/scripts/dep-version.ps1 -Name astcenc -Official $found[0].Groups[1].Value `
+          deps-src/.github/scripts/dep-version.ps1 -Name astcenc -Official $found[0].Groups[1].Value `
             -Source astcenc-src -Commit $commit -Upstream https://github.com/ARM-software/astc-encoder.git -TagPrefix ''
 
   build-windows:
@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout astc-encoder
         uses: actions/checkout@v7
@@ -149,7 +149,7 @@ jobs:
         run: |
           so=$(find astcenc-build -name "libastcenc-sse4.1-shared.so" -o -name "libastcenc-shared.so" | head -n1)
           if [ -z "$so" ]; then echo "astcenc shared library not found"; find astcenc-build -name '*.so'; exit 1; fi
-          stride-src/.github/scripts/dep-split-debug.sh "$so" out/linux-x64 symbols/linux-x64 libastcenc.so
+          deps-src/.github/scripts/dep-split-debug.sh "$so" out/linux-x64 symbols/linux-x64 libastcenc.so
 
       - name: Upload
         uses: actions/upload-artifact@v7
@@ -169,7 +169,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout astc-encoder
         uses: actions/checkout@v7
@@ -194,7 +194,7 @@ jobs:
         run: |
           dylib=$(find astcenc-build -name "libastcenc-neon-shared.dylib" -o -name "libastcenc-shared.dylib" | head -n1)
           if [ -z "$dylib" ]; then echo "astcenc shared library not found"; find astcenc-build -name '*.dylib'; exit 1; fi
-          stride-src/.github/scripts/dep-split-debug.sh "$dylib" out/osx-arm64 symbols/osx-arm64 libastcenc.dylib
+          deps-src/.github/scripts/dep-split-debug.sh "$dylib" out/osx-arm64 symbols/osx-arm64 libastcenc.dylib
 
       - name: Upload
         uses: actions/upload-artifact@v7

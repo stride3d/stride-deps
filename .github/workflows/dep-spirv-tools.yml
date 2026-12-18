@@ -2,7 +2,7 @@ name: "Dep: Build & Deploy SPIRV-Tools"
 
 # Ships a single combined library — stride_spirv_tools — that bundles
 # SPIRV-Tools-static + SPIRV-Tools-opt and exports the upstream libspirv.h C API
-# (validator and optimizer). See deps/spirv-tools/CMakeLists.txt.
+# (validator and optimizer). See spirv-tools/CMakeLists.txt.
 #
 # Upstream: https://github.com/KhronosGroup/SPIRV-Tools
 #   Dependencies fetched via `python utils/git-sync-deps` (gets SPIRV-Headers).
@@ -18,7 +18,7 @@ name: "Dep: Build & Deploy SPIRV-Tools"
 #               iossimulator-arm64, android-arm64, android-x64.
 #
 # Debug files: every build compiles with debug info, and the package gets the libraries without it and without their
-# local symbols. The debug files (.pdb, .so.debug, .dSYM) go to the symbols pre-release (dep-symbols.yml), as
+# local symbols. The debug files (.pdb, .so.debug, .dSYM) go to the symbols release (dep-symbols.yml), as
 # symbols-spirv-tools-<rid> artifacts, outside the pack job's spirv-tools-* pattern.
 # CFLAGS, CXXFLAGS and LDFLAGS add to CMake's default flags: /Z7 and -g don't change the generated code, and
 # /DEBUG needs /OPT:REF and /OPT:ICF to link as a Release build does.
@@ -50,7 +50,7 @@ jobs:
       source: ${{ steps.version.outputs.source }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve ref to a commit
         id: resolve
@@ -68,7 +68,7 @@ jobs:
           $commit = '${{ steps.resolve.outputs.commit }}'
           $line = git -C spirv-tools-src show "${commit}:CHANGES" | Where-Object { $_ -match '^v\d' } | Select-Object -First 1
           if ($line -notmatch '^v(?<version>\d+\.\d+) \d{4}-\d{2}-\d{2}$') { throw "The first version line of CHANGES isn't 'v<year>.<n> <date>': '$line'" }
-          stride-src/.github/scripts/dep-version.ps1 -Name spirv-tools -PackageId Stride.Dependencies.SPIRVTools -Official $Matches.version `
+          deps-src/.github/scripts/dep-version.ps1 -Name spirv-tools -PackageId Stride.Dependencies.SPIRVTools -Official $Matches.version `
             -Source spirv-tools-src -Commit $commit -Upstream https://github.com/KhronosGroup/SPIRV-Tools.git `
             -TagPrefix v -Override '${{ github.event.inputs.version }}'
 
@@ -81,7 +81,7 @@ jobs:
     runs-on: windows-2025-vs2026
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         shell: pwsh
@@ -101,7 +101,7 @@ jobs:
         shell: cmd
         env: { CFLAGS: /Z7, CXXFLAGS: /Z7, LDFLAGS: /DEBUG /OPT:REF /OPT:ICF }
         run: |
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja ^
+          cmake -S deps-src/spirv-tools -B _build -G Ninja ^
             -DCMAKE_BUILD_TYPE=Release ^
             -DSPIRV_TOOLS_SOURCE_DIR=%CD%/spirv-tools-src
           cmake --build _build --target stride_spirv_tools
@@ -128,7 +128,7 @@ jobs:
     runs-on: windows-2025-vs2026
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         shell: pwsh
@@ -146,7 +146,7 @@ jobs:
         shell: cmd
         env: { CFLAGS: /Z7, CXXFLAGS: /Z7, LDFLAGS: /DEBUG /OPT:REF /OPT:ICF }
         run: |
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja ^
+          cmake -S deps-src/spirv-tools -B _build -G Ninja ^
             -DCMAKE_BUILD_TYPE=Release ^
             -DSPIRV_TOOLS_SOURCE_DIR=%CD%/spirv-tools-src
           cmake --build _build --target stride_spirv_tools
@@ -173,7 +173,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         run: |
@@ -189,7 +189,7 @@ jobs:
       - name: Configure & build stride_spirv_tools
         env: { CFLAGS: -g, CXXFLAGS: -g }
         run: |
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja \
+          cmake -S deps-src/spirv-tools -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DSPIRV_TOOLS_SOURCE_DIR=$PWD/spirv-tools-src
           cmake --build _build --target stride_spirv_tools
@@ -218,7 +218,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         run: |
@@ -231,7 +231,7 @@ jobs:
       - name: Configure & build stride_spirv_tools
         env: { CFLAGS: -g, CXXFLAGS: -g }
         run: |
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja \
+          cmake -S deps-src/spirv-tools -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DSPIRV_TOOLS_SOURCE_DIR=$PWD/spirv-tools-src
@@ -263,7 +263,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         run: |
@@ -281,7 +281,7 @@ jobs:
           # the Xcode "new build system" rejects (no common dependency).
           # CMAKE_OSX_SYSROOT must be set explicitly because Ninja doesn't
           # auto-detect the iOS SDK path like the Xcode generator does.
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja \
+          cmake -S deps-src/spirv-tools -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
@@ -317,7 +317,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         run: |
@@ -330,7 +330,7 @@ jobs:
       - name: Configure & build stride_spirv_tools
         env: { CFLAGS: -g, CXXFLAGS: -g }
         run: |
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja \
+          cmake -S deps-src/spirv-tools -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
@@ -368,7 +368,7 @@ jobs:
           - { abi: x86_64,    rid: android-x64   }
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/spirv-tools }
+        with: { path: deps-src, sparse-checkout: spirv-tools }
 
       - name: Clone SPIRV-Tools
         run: |
@@ -383,7 +383,7 @@ jobs:
 
       - name: Configure & build stride_spirv_tools
         run: |
-          cmake -S stride-src/deps/spirv-tools -B _build -G Ninja \
+          cmake -S deps-src/spirv-tools -B _build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake \
             -DANDROID_ABI=${{ matrix.abi }} \
@@ -435,7 +435,7 @@ jobs:
       - name: Stage native payload into csproj
         shell: pwsh
         run: |
-          $destRoot = "deps/spirv-tools/runtimes"
+          $destRoot = "spirv-tools/runtimes"
           $rids = 'win-x64','win-arm64','linux-x64','osx-arm64','ios-arm64','iossimulator-arm64','android-arm64','android-x64'
           foreach ($rid in $rids) {
             $native = "$destRoot/$rid/native"
@@ -459,12 +459,12 @@ jobs:
             "Built: $(Get-Date -AsUTC -Format yyyy-MM-dd)"
             "Workflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           )
-          # The symbols job creates this pre-release after publish, which runs on stride3d/stride only
-          if ('${{ github.repository }}' -eq 'stride3d/stride') {
+          # The symbols job creates this release after publish, which runs on stride3d/stride-deps only
+          if ('${{ github.repository }}' -eq 'stride3d/stride-deps') {
             $lines += "Debug files: ${{ github.server_url }}/${{ github.repository }}/releases/tag/deps/spirv-tools/${{ needs.resolve.outputs.number }}"
           }
-          New-Item -ItemType Directory -Force deps/spirv-tools/tools | Out-Null
-          $lines | Set-Content deps/spirv-tools/tools/VERSION.txt
+          New-Item -ItemType Directory -Force spirv-tools/tools | Out-Null
+          $lines | Set-Content spirv-tools/tools/VERSION.txt
           $block = @('```') + $lines + @('```')
           $block | Add-Content $env:GITHUB_STEP_SUMMARY
           @(
@@ -474,12 +474,12 @@ jobs:
             ""
             "## Build"
             ""
-          ) + $block | Set-Content deps/spirv-tools/README.md
+          ) + $block | Set-Content spirv-tools/README.md
 
       - name: Pack NuGet (dotnet pack)
         shell: pwsh
         run: |
-          dotnet pack deps/spirv-tools/Stride.Dependencies.SPIRVTools.csproj `
+          dotnet pack spirv-tools/Stride.Dependencies.SPIRVTools.csproj `
             -c Release `
             -p:PackageVersion=${{ needs.resolve.outputs.version }} `
             -p:RepositoryCommit=${{ github.sha }} `
@@ -489,7 +489,7 @@ jobs:
         with: { name: Stride.Dependencies.SPIRVTools.nupkg, path: nupkg/*.nupkg }
 
       - uses: actions/upload-artifact@v7
-        with: { name: version-spirv-tools, path: deps/spirv-tools/tools/VERSION.txt }
+        with: { name: version-spirv-tools, path: spirv-tools/tools/VERSION.txt }
 
   # Signing and pushing are shared by all dependencies: nuget.org trusts dep-publish.yml
   publish:

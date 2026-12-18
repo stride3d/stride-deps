@@ -11,7 +11,7 @@ name: "Dep: Build & Deploy FFmpeg"
 # nv-codec-headers it built.
 #
 # Debug files: the libs compile with debug info, and ship without it and without their local symbols
-# (dep-split-debug.sh). The debug files (.pdb, .so.debug, .dSYM) go to the symbols pre-release (dep-symbols.yml), as
+# (dep-split-debug.sh). The debug files (.pdb, .so.debug, .dSYM) go to the symbols release (dep-symbols.yml), as
 # symbols-ffmpeg-<rid> artifacts. On Windows, the libs build with clang and lld: gcc emits no CodeView, so it makes no
 # .pdb. The libs build outside the source tree, which keeps the object files that dsymutil reads on macOS. The CLI is
 # built without debug info and stripped.
@@ -68,7 +68,7 @@ jobs:
       NVCODEC_REF: ${{ github.event.inputs.nv_codec_headers_ref || '33a9ede8d9914299d9262539c576a15bd0a19621' }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve refs to commits
         id: resolve
@@ -95,7 +95,7 @@ jobs:
           $file = git -C ffmpeg show "${commit}:RELEASE"
           if ($file.Count -ne 1 -or $file -notmatch '^\d+\.\d+(\.\d+)?$') { throw "RELEASE isn't one line 'N.N[.N]': '$file'" }
           $official = if ($file -match '^\d+\.\d+$') { "$file.0" } else { $file }
-          stride-src/.github/scripts/dep-version.ps1 -Name ffmpeg -Official $official `
+          deps-src/.github/scripts/dep-version.ps1 -Name ffmpeg -Official $official `
             -Source ffmpeg -Commit $commit -Upstream $env:FFMPEG_REPOSITORY -TagPrefix n
 
       - name: Write VERSION.txt
@@ -144,7 +144,7 @@ jobs:
             libva-dev libdrm-dev
 
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Clone FFmpeg
         run: |
@@ -214,7 +214,7 @@ jobs:
             [ -L "$f" ] && continue
             base=$(basename "$f")
             short=$(echo "$base" | sed -E 's/^(lib[a-z]+)\.so\.([0-9]+)\.[0-9]+\.[0-9]+$/\1.so.\2/')
-            stride-src/.github/scripts/dep-split-debug.sh "$f" out-libs symbols "$short"
+            deps-src/.github/scripts/dep-split-debug.sh "$f" out-libs symbols "$short"
           done
           ls -la out-libs/ symbols/
           du -sh out-libs/
@@ -248,7 +248,7 @@ jobs:
         run: brew install nasm pkg-config
 
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Clone FFmpeg
         run: |
@@ -319,7 +319,7 @@ jobs:
             [ -L "$f" ] && continue
             base=$(basename "$f")
             short=$(echo "$base" | sed -E 's/^(lib[a-z]+)\.([0-9]+)\.[0-9]+\.[0-9]+\.dylib$/\1.\2.dylib/')
-            stride-src/.github/scripts/dep-split-debug.sh "$f" out-libs symbols "$short"
+            deps-src/.github/scripts/dep-split-debug.sh "$f" out-libs symbols "$short"
           done
           ls -la out-libs/ symbols/
           du -sh out-libs/

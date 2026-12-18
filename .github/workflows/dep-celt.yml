@@ -1,9 +1,8 @@
 name: "Dep: Build Celt"
 
 # Builds libCelt.a (Celt audio codec from Opus v1.1.3 sources) for the Apple
-# RIDs Stride consumes. Reuses deps/Celt/buildApple.sh — the script clones
-# xiph/opus on first run and emits per-RID archives under
-# deps/NativePath/dotnet/<rid>/libCelt.a.
+# RIDs Stride consumes, with celt/buildApple.sh: the script clones xiph/opus
+# into externals/Celt and builds externals/Celt/build/<rid>/libCelt.a.
 #
 # Output per RID:
 #   dotnet/osx-arm64/libCelt.a          (PLATFORM_MACOS)
@@ -13,7 +12,7 @@ name: "Dep: Build Celt"
 # RIDs covered: osx-arm64, ios-arm64, iossimulator-arm64.
 #
 # Debug files: buildApple.sh compiles with -g. The archives ship stripped with strip -S (dep-split-debug.sh), and the
-# archives with DWARF go to the symbols pre-release (dep-symbols.yml).
+# archives with DWARF go to the symbols release (dep-symbols.yml).
 
 on:
   workflow_dispatch:
@@ -28,13 +27,12 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build
-        run: bash deps/Celt/buildApple.sh
+        run: bash celt/buildApple.sh
 
-      # The script writes directly into deps/NativePath/dotnet/<rid>/
       - name: Stage outputs under dotnet/<rid>/
         run: |
           for rid in osx-arm64 ios-arm64 iossimulator-arm64; do
-            .github/scripts/dep-split-debug.sh deps/NativePath/dotnet/$rid/libCelt.a out/dotnet/$rid symbols/$rid
+            .github/scripts/dep-split-debug.sh externals/Celt/build/$rid/libCelt.a out/dotnet/$rid symbols/$rid
           done
 
       # Opus writes its version only in its release tags: buildApple.sh clones one

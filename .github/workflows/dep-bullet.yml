@@ -22,7 +22,7 @@ name: "Dep: Build Bullet"
 #               iossimulator-arm64.
 #
 # Debug files: as in dep-freetype.yml, every build compiles with debug info, the libraries ship without it
-# (dep-split-debug.sh), and the debug files go to the symbols pre-release (dep-symbols.yml).
+# (dep-split-debug.sh), and the debug files go to the symbols release (dep-symbols.yml).
 
 on:
   workflow_dispatch:
@@ -49,7 +49,7 @@ jobs:
       source: ${{ steps.version.outputs.source }}
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Resolve ref to a commit
         id: resolve
@@ -74,7 +74,7 @@ jobs:
           $file = @(git -C bullet-src show "${pin}:VERSION")
           if ($file.Count -ne 1) { throw "bullet3's VERSION isn't one line: '$file'" }
           "bullet-commit=$pin" >> $env:GITHUB_OUTPUT
-          stride-src/.github/scripts/dep-version.ps1 -Name bullet -Official $file[0].Trim() `
+          deps-src/.github/scripts/dep-version.ps1 -Name bullet -Official $file[0].Trim() `
             -Source bulletsharp-src -Commit $commit -Upstream https://github.com/stride3d/BulletSharpPInvoke.git -UpstreamBranch master
 
   build-windows:
@@ -148,7 +148,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout BulletSharpPInvoke (+ bullet submodule)
         uses: actions/checkout@v7
@@ -176,7 +176,7 @@ jobs:
 
       # CMake adds 'lib' prefix on Unix to a target already named 'libbulletc' -> liblibbulletc.so
       - name: Collect output
-        run: stride-src/.github/scripts/dep-split-debug.sh _build/liblibbulletc.so out/linux-x64 symbols/linux-x64 libbulletc.so
+        run: deps-src/.github/scripts/dep-split-debug.sh _build/liblibbulletc.so out/linux-x64 symbols/linux-x64 libbulletc.so
 
       - uses: actions/upload-artifact@v7
         with:
@@ -194,7 +194,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout BulletSharpPInvoke (+ bullet submodule)
         uses: actions/checkout@v7
@@ -219,7 +219,7 @@ jobs:
           cmake --build _build
 
       - name: Collect output
-        run: stride-src/.github/scripts/dep-split-debug.sh _build/liblibbulletc.dylib out/osx-arm64 symbols/osx-arm64 libbulletc.dylib
+        run: deps-src/.github/scripts/dep-split-debug.sh _build/liblibbulletc.dylib out/osx-arm64 symbols/osx-arm64 libbulletc.dylib
 
       - uses: actions/upload-artifact@v7
         with:
@@ -245,7 +245,7 @@ jobs:
             sysroot: iphonesimulator
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: .github/scripts }
+        with: { path: deps-src, sparse-checkout: .github/scripts }
 
       - name: Checkout BulletSharpPInvoke (+ bullet submodule)
         uses: actions/checkout@v7
@@ -303,7 +303,7 @@ jobs:
       # CMake adds 'lib' prefix to target named 'libbulletc' → liblibbulletc.a
       - name: Collect output
         run: |
-          stride-src/.github/scripts/dep-split-debug.sh _build/liblibbulletc.a \
+          deps-src/.github/scripts/dep-split-debug.sh _build/liblibbulletc.a \
             out/${{ matrix.rid }} symbols/${{ matrix.rid }} libbulletc.a
 
       - uses: actions/upload-artifact@v7

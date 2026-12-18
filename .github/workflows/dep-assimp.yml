@@ -1,10 +1,10 @@
 name: "Dep: Build & Deploy Assimp"
 
-# Builds the Assimp of Stride.Dependencies.Assimp: upstream at a tag, plus the patches in deps/assimp.
+# Builds the Assimp of Stride.Dependencies.Assimp: upstream at a tag, plus the patches in assimp.
 # The managed bindings stay Silk.NET.Assimp, so a new Assimp must keep the struct layouts those bindings expect.
 #
 # Debug files: the package gets the libraries without debug info and local symbols, and the debug files (.pdb,
-# .so.debug, .dSYM) go to the symbols pre-release (dep-symbols.yml), as symbols-assimp-<rid> artifacts. On Windows,
+# .so.debug, .dSYM) go to the symbols release (dep-symbols.yml), as symbols-assimp-<rid> artifacts. On Windows,
 # Assimp's own ASSIMP_INSTALL_PDB (on by default) makes the .pdb of its Release build; Linux and macOS add -g to CMake's
 # flags.
 
@@ -34,9 +34,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: stride-src
+          path: deps-src
           sparse-checkout: |
-            deps/assimp
+            assimp
             .github/scripts
 
       - name: Resolve ref to a commit
@@ -47,7 +47,7 @@ jobs:
           git -C assimp-src fetch -q --depth 1 --filter=tree:0 origin "${{ github.event.inputs.ref }}"
           echo "commit=$(git -C assimp-src rev-parse 'FETCH_HEAD^{commit}')" >> "$GITHUB_OUTPUT"
 
-      # The patches of deps/assimp make it a build of ours: the metadata of the version counts them
+      # The patches of assimp make it a build of ours: the metadata of the version counts them
       - name: Package version
         id: version
         shell: pwsh
@@ -56,9 +56,9 @@ jobs:
           $cmake = (git -C assimp-src show "${commit}:CMakeLists.txt") -join "`n"
           $found = [regex]::Matches($cmake, '(?m)^PROJECT\(Assimp VERSION (\d+\.\d+\.\d+)$')
           if ($found.Count -ne 1) { throw "CMakeLists.txt doesn't have one line 'PROJECT(Assimp VERSION N.N.N'" }
-          $patches = @(Get-ChildItem stride-src/deps/assimp/*.patch).Count
+          $patches = @(Get-ChildItem deps-src/assimp/*.patch).Count
           $marker = @(if ($patches) { "patches-$patches" })
-          stride-src/.github/scripts/dep-version.ps1 -Name assimp -PackageId Stride.Dependencies.Assimp -Official $found[0].Groups[1].Value `
+          deps-src/.github/scripts/dep-version.ps1 -Name assimp -PackageId Stride.Dependencies.Assimp -Official $found[0].Groups[1].Value `
             -Source assimp-src -Commit $commit -Upstream https://github.com/assimp/assimp.git `
             -TagPrefix v -Marker $marker -Override '${{ github.event.inputs.version }}'
 
@@ -74,7 +74,7 @@ jobs:
           - { arch: ARM64, rid: win-arm64 }
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/assimp }
+        with: { path: deps-src, sparse-checkout: assimp }
 
       - uses: actions/checkout@v7
         with:
@@ -84,7 +84,7 @@ jobs:
 
       - name: Apply patches
         shell: pwsh
-        run: Get-ChildItem stride-src/deps/assimp/*.patch | ForEach-Object { git -C assimp-src apply --verbose $_.FullName; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
+        run: Get-ChildItem deps-src/assimp/*.patch | ForEach-Object { git -C assimp-src apply --verbose $_.FullName; if ($LASTEXITCODE) { exit $LASTEXITCODE } }
 
       - name: Build
         shell: pwsh
@@ -113,7 +113,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/assimp }
+        with: { path: deps-src, sparse-checkout: assimp }
 
       - uses: actions/checkout@v7
         with:
@@ -122,7 +122,7 @@ jobs:
           path: assimp-src
 
       - name: Apply patches
-        run: for patch in stride-src/deps/assimp/*.patch; do git -C assimp-src apply --verbose "$PWD/$patch"; done
+        run: for patch in deps-src/assimp/*.patch; do git -C assimp-src apply --verbose "$PWD/$patch"; done
 
       - name: Build
         env: { CFLAGS: -g, CXXFLAGS: -g }
@@ -152,7 +152,7 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-        with: { path: stride-src, sparse-checkout: deps/assimp }
+        with: { path: deps-src, sparse-checkout: assimp }
 
       - uses: actions/checkout@v7
         with:
@@ -161,7 +161,7 @@ jobs:
           path: assimp-src
 
       - name: Apply patches
-        run: for patch in stride-src/deps/assimp/*.patch; do git -C assimp-src apply --verbose "$PWD/$patch"; done
+        run: for patch in deps-src/assimp/*.patch; do git -C assimp-src apply --verbose "$PWD/$patch"; done
 
       - name: Build
         env: { CFLAGS: -g, CXXFLAGS: -g }
@@ -200,11 +200,11 @@ jobs:
         shell: pwsh
         run: |
           foreach ($rid in 'win-x64', 'win-arm64', 'linux-x64', 'osx-arm64') {
-            New-Item -ItemType Directory -Force deps/assimp/$rid | Out-Null
-            Copy-Item artifacts/assimp-$rid/* deps/assimp/$rid/ -Exclude LICENSE
+            New-Item -ItemType Directory -Force assimp/$rid | Out-Null
+            Copy-Item artifacts/assimp-$rid/* assimp/$rid/ -Exclude LICENSE
           }
-          New-Item -ItemType Directory -Force deps/assimp/tools | Out-Null
-          Copy-Item artifacts/assimp-win-x64/LICENSE deps/assimp/tools/LICENSE.txt
+          New-Item -ItemType Directory -Force assimp/tools | Out-Null
+          Copy-Item artifacts/assimp-win-x64/LICENSE assimp/tools/LICENSE.txt
 
       - name: Write VERSION.txt and README.md
         shell: pwsh
@@ -214,17 +214,17 @@ jobs:
             "Version: ${{ needs.resolve.outputs.version }}"
             "Repository: https://github.com/assimp/assimp"
             "Commit: ${{ needs.resolve.outputs.commit }}"
-            "Patches: $((Get-ChildItem deps/assimp/*.patch).Name -join ', ')"
+            "Patches: $((Get-ChildItem assimp/*.patch).Name -join ', ')"
             ""
             "Stride: ${{ github.server_url }}/${{ github.repository }} @ ${{ github.sha }}"
             "Built: $(Get-Date -AsUTC -Format yyyy-MM-dd)"
             "Workflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           )
-          # The symbols job creates this pre-release after publish, which runs on stride3d/stride only
-          if ('${{ github.repository }}' -eq 'stride3d/stride') {
+          # The symbols job creates this release after publish, which runs on stride3d/stride-deps only
+          if ('${{ github.repository }}' -eq 'stride3d/stride-deps') {
             $lines += "Debug files: ${{ github.server_url }}/${{ github.repository }}/releases/tag/deps/assimp/${{ needs.resolve.outputs.number }}"
           }
-          $lines | Set-Content deps/assimp/tools/VERSION.txt
+          $lines | Set-Content assimp/tools/VERSION.txt
           $block = @('```') + $lines + @('```')
           $block | Add-Content $env:GITHUB_STEP_SUMMARY
           @(
@@ -234,13 +234,13 @@ jobs:
             ""
             "## Build"
             ""
-          ) + $block | Set-Content deps/assimp/README.md
+          ) + $block | Set-Content assimp/README.md
 
       - name: Pack NuGet
         shell: pwsh
         run: |
           $commitHash = '${{ needs.resolve.outputs.commit }}'.Substring(0, 7)
-          nuget pack deps/assimp/Stride.Dependencies.Assimp.nuspec `
+          nuget pack assimp/Stride.Dependencies.Assimp.nuspec `
             -Version "${{ needs.resolve.outputs.version }}" `
             -Properties "ref=${{ github.event.inputs.ref }};commit=$commitHash;strideCommit=${{ github.sha }}" `
             -OutputDirectory nupkg
@@ -249,7 +249,7 @@ jobs:
         with: { name: Stride.Dependencies.Assimp.nupkg, path: nupkg/*.nupkg }
 
       - uses: actions/upload-artifact@v7
-        with: { name: version-assimp, path: deps/assimp/tools/VERSION.txt }
+        with: { name: version-assimp, path: assimp/tools/VERSION.txt }
 
   # Signing and pushing are shared by all dependencies: nuget.org trusts dep-publish.yml
   publish:
